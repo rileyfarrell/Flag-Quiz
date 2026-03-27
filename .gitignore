@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+leaderboard.json
+reported_flags.json
+static/flags/
+*.log

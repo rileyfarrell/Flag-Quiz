@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flag Quiz</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .container {
+            text-align: center;
+            max-width: 520px;
+            width: 90%;
+            padding: 20px 0;
+        }
+        h1 { font-size: 2rem; margin-bottom: 8px; color: #e94560; }
+        .scoreboard { font-size: 1.1rem; margin-bottom: 24px; color: #aaa; }
+        .score-num { color: #e94560 !important; font-weight: bold; font-size: 1.3rem; }
+        .flag-container {
+            background: #16213e; border-radius: 16px; padding: 24px;
+            margin-bottom: 24px; box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+        .flag-img {
+            width: 260px; height: auto; border-radius: 8px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.4); transition: transform 0.3s;
+        }
+        .flag-img:hover { transform: scale(1.05); }
+        .flag-placeholder {
+            width: 260px; height: 170px; border-radius: 8px;
+            background: #0f3460; display: flex; align-items: center;
+            justify-content: center; margin: 0 auto; color: #aaa;
+            font-size: 1rem; line-height: 1.4;
+        }
+        .options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+        .opt-btn {
+            padding: 14px 10px; font-size: 1rem; border: 2px solid #0f3460;
+            border-radius: 10px; background: #16213e; color: #eee;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .opt-btn:hover:not(:disabled) {
+            background: #0f3460; border-color: #e94560; transform: translateY(-2px);
+        }
+        .opt-btn:disabled { cursor: default; opacity: 0.7; }
+        .opt-btn.correct { background: #2ecc71; border-color: #27ae60; color: #fff; }
+        .opt-btn.wrong { background: #e74c3c; border-color: #c0392b; color: #fff; }
+        .feedback { font-size: 1.3rem; font-weight: bold; min-height: 40px; margin-bottom: 12px; }
+        .action-btn {
+            padding: 12px 36px; font-size: 1.1rem; background: #e94560;
+            color: #fff; border: none; border-radius: 10px; cursor: pointer;
+            margin: 0 auto; transition: background 0.2s;
+        }
+        .action-btn:hover { background: #c0392b; }
+        .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+        .btn-secondary {
+            padding: 10px 20px; font-size: 0.95rem; background: #0f3460;
+            color: #eee; border: none; border-radius: 10px; cursor: pointer; transition: background 0.2s;
+        }
+        .btn-secondary:hover { background: #1a4a8a; }
+        .btn-warn { background: #e67e22; }
+        .btn-warn:hover { background: #d35400; }
+        .progress-bar {
+            width: 100%; height: 8px; background: #0f3460;
+            border-radius: 4px; margin-bottom: 20px; overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%; background: #e94560; border-radius: 4px;
+            transition: width 0.4s ease; width: 0%;
+        }
+
+        /* Start screen */
+        #startScreen .flag-container { padding: 40px 24px; }
+        #startScreen h1 { font-size: 2.5rem; margin-bottom: 16px; }
+        #startScreen p { color: #aaa; margin-bottom: 20px; font-size: 1.1rem; }
+        .name-input {
+            padding: 12px 20px; font-size: 1.1rem; border: 2px solid #0f3460;
+            border-radius: 10px; background: #1a1a2e; color: #eee;
+            width: 80%; max-width: 300px; text-align: center;
+            margin-bottom: 16px; outline: none;
+        }
+        .name-input:focus { border-color: #e94560; }
+
+        /* Category checkboxes */
+        .category-list {
+            text-align: left; margin: 0 auto 20px; max-width: 320px;
+        }
+        .category-list h3 {
+            color: #e94560; font-size: 1rem; margin-bottom: 10px; text-align: center;
+        }
+        .cat-item {
+            display: flex; align-items: center; padding: 8px 12px;
+            border-radius: 8px; margin-bottom: 6px; cursor: pointer;
+            transition: background 0.2s; user-select: none;
+        }
+        .cat-item:hover { background: rgba(15,52,96,0.5); }
+        .cat-item input[type="checkbox"] {
+            width: 18px; height: 18px; margin-right: 12px;
+            accent-color: #e94560; cursor: pointer;
+        }
+        .cat-label { flex: 1; font-size: 0.95rem; }
+        .cat-count { color: #e94560; font-weight: bold; font-size: 0.9rem; }
+        .cat-note { font-size: 0.75rem; color: #e67e22; margin-left: 30px; }
+
+        /* Game over */
+        .final-score { font-size: 4rem; font-weight: bold; color: #e94560; margin: 10px 0; }
+        .final-detail { font-size: 1.2rem; color: #aaa; margin-bottom: 8px; }
+        .final-grade { font-size: 1.5rem; font-weight: bold; margin: 16px 0 24px; }
+
+        /* Leaderboard */
+        .leaderboard { margin-top: 24px; text-align: left; }
+        .leaderboard h2 { text-align: center; color: #e94560; margin-bottom: 12px; font-size: 1.3rem; }
+        .lb-table { width: 100%; border-collapse: collapse; }
+        .lb-table th {
+            color: #aaa; font-size: 0.85rem; text-transform: uppercase;
+            padding: 8px 6px; border-bottom: 1px solid #0f3460; text-align: left;
+        }
+        .lb-table td { padding: 8px 6px; border-bottom: 1px solid #0f3460; font-size: 0.95rem; }
+        .lb-table tr:hover td { background: #16213e; }
+        .lb-rank { color: #e94560; font-weight: bold; width: 35px; }
+        .lb-name { color: #eee; }
+        .lb-score { color: #aaa; text-align: right; }
+        .lb-pct { color: #2ecc71; font-weight: bold; text-align: right; width: 70px; }
+        .lb-table .highlight td { background: #0f3460; }
+
+        /* Manage panel */
+        .manage-panel {
+            background: #16213e; border-radius: 16px; padding: 24px;
+            margin-top: 24px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); text-align: left;
+        }
+        .manage-panel h2 { text-align: center; color: #e94560; margin-bottom: 16px; font-size: 1.3rem; }
+        .reported-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 8px 0; border-bottom: 1px solid #0f3460;
+        }
+        .reported-item:last-child { border-bottom: none; }
+        .reported-name { flex: 1; }
+        .reported-status { font-size: 0.8rem; padding: 3px 8px; border-radius: 6px; margin: 0 8px; }
+        .status-pending { background: #e67e22; color: #fff; }
+        .status-fixed { background: #2ecc71; color: #fff; }
+        .btn-sm {
+            padding: 5px 12px; font-size: 0.85rem; border: none;
+            border-radius: 6px; cursor: pointer; color: #fff; margin-left: 4px;
+        }
+        .btn-sm-danger { background: #e74c3c; }
+        .btn-sm-danger:hover { background: #c0392b; }
+        .upload-section { margin-top: 20px; padding-top: 16px; border-top: 1px solid #0f3460; }
+        .upload-section h3 { color: #e94560; margin-bottom: 12px; font-size: 1.1rem; text-align: center; }
+        .upload-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
+        .upload-select {
+            padding: 10px; font-size: 0.95rem; border: 2px solid #0f3460;
+            border-radius: 8px; background: #1a1a2e; color: #eee; outline: none; max-width: 200px;
+        }
+        .upload-select:focus { border-color: #e94560; }
+        .file-input-label {
+            padding: 10px 16px; font-size: 0.95rem; background: #0f3460;
+            color: #eee; border-radius: 8px; cursor: pointer; transition: background 0.2s;
+        }
+        .file-input-label:hover { background: #1a4a8a; }
+        .file-input { display: none; }
+        .upload-msg { text-align: center; margin-top: 10px; font-size: 0.9rem; min-height: 24px; }
+        .toggle-manage { margin-top: 16px; }
+        .no-reports { text-align: center; color: #555; padding: 12px; }
+
+        .reported-toast {
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+            background: #e67e22; color: #fff; padding: 12px 24px; border-radius: 10px;
+            font-size: 1rem; font-weight: bold; z-index: 100; opacity: 0;
+            transition: opacity 0.3s; pointer-events: none;
+        }
+        .reported-toast.show { opacity: 1; }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- START SCREEN -->
+        <div id="startScreen">
+            <div class="flag-container">
+                <h1>Flag Quiz</h1>
+                <p>How many flags can you name?</p>
+                <input class="name-input" id="playerName" type="text" placeholder="Enter your name..." maxlength="20" autofocus>
+
+                <div class="category-list">
+                    <h3>Choose your challenge</h3>
+                    {% for cat in categories %}
+                    <label class="cat-item">
+                        <input type="checkbox" name="category" value="{{ cat.key }}"
+                            {% if cat.key == 'common' %}checked{% endif %}>
+                        <span class="cat-label">{{ cat.label }}</span>
+                        <span class="cat-count">{{ cat.count }}</span>
+                    </label>
+                    {% if cat.needs_upload %}
+                    <div class="cat-note">Requires uploaded flag images</div>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+
+                <button class="action-btn" id="startBtn" onclick="startGame()">Start Quiz</button>
+                <div class="toggle-manage">
+                    <button class="btn-secondary" onclick="toggleManagePanel()">Manage Flags</button>
+                </div>
+            </div>
+            <div id="startLeaderboard"></div>
+
+            <div id="managePanel" class="manage-panel hidden">
+                <h2>Reported Flags</h2>
+                <div id="reportedList"></div>
+                <div class="upload-section">
+                    <h3>Upload Correct Flag</h3>
+                    <div class="upload-row">
+                        <select class="upload-select" id="uploadCountry"></select>
+                        <label class="file-input-label" id="fileLabel">
+                            Choose Image
+                            <input type="file" class="file-input" id="flagFile" accept="image/*" onchange="updateFileLabel()">
+                        </label>
+                        <button class="action-btn" style="padding:10px 20px;font-size:0.95rem;" onclick="uploadFlag()">Upload</button>
+                    </div>
+                    <div class="upload-msg" id="uploadMsg"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- GAME SCREEN -->
+        <div id="gameScreen" class="hidden">
+            <h1>Flag Quiz</h1>
+            <div class="scoreboard">
+                Score: <span class="score-num" id="score">0</span> / <span class="score-num" id="total">0</span>
+                <span style="margin-left: 16px; color: #555;">|</span>
+                <span style="margin-left: 16px; color: #aaa;">Remaining: <span class="score-num" id="remaining">0</span></span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+            <div class="flag-container">
+                <img class="flag-img" id="flag" src="" alt="Country Flag">
+                <div class="flag-placeholder hidden" id="flagPlaceholder">No flag image uploaded yet.<br>Upload via Manage Flags.</div>
+            </div>
+            <div class="options" id="options"></div>
+            <div class="feedback" id="feedback"></div>
+            <button class="action-btn hidden" id="nextBtn" onclick="loadQuestion()">Next Flag</button>
+            <div class="btn-row">
+                <button class="btn-secondary btn-warn" id="reportBtn" onclick="reportFlag()">Flag is Wrong</button>
+                <button class="btn-secondary" id="endGameBtn" onclick="endEarly()">End Game</button>
+            </div>
+        </div>
+
+        <!-- GAME OVER SCREEN -->
+        <div id="endScreen" class="hidden">
+            <div class="flag-container">
+                <h1>Game Over!</h1>
+                <div class="final-detail" id="playerResult"></div>
+                <div class="final-score" id="finalPct"></div>
+                <div class="final-detail" id="finalDetail"></div>
+                <div class="final-grade" id="finalGrade"></div>
+                <button class="action-btn" onclick="showStart()">Play Again</button>
+            </div>
+            <div id="endLeaderboard"></div>
+        </div>
+    </div>
+
+    <div class="reported-toast" id="toast"></div>
+
+    <script>
+        let playerName = '';
+        let totalFlags = 0;
+
+        document.getElementById('playerName').addEventListener('keydown', e => {
+            if (e.key === 'Enter') startGame();
+        });
+
+        // Handle "All Countries" vs "Common" — if All is checked, uncheck Common (superset)
+        document.querySelectorAll('input[name="category"]').forEach(cb => {
+            cb.addEventListener('change', () => {
+                const all = document.querySelector('input[value="all_countries"]');
+                const common = document.querySelector('input[value="common"]');
+                if (cb.value === 'all_countries' && cb.checked && common) {
+                    common.checked = false;
+                } else if (cb.value === 'common' && cb.checked && all) {
+                    all.checked = false;
+                }
+            });
+        });
+
+        function showToast(msg, duration) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), duration || 2000);
+        }
+
+        function showStart() {
+            document.getElementById('startScreen').classList.remove('hidden');
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('endScreen').classList.add('hidden');
+            document.getElementById('managePanel').classList.add('hidden');
+            document.getElementById('playerName').value = '';
+            document.getElementById('playerName').focus();
+            loadLeaderboard('startLeaderboard');
+        }
+
+        function toggleManagePanel() {
+            const panel = document.getElementById('managePanel');
+            const showing = panel.classList.toggle('hidden');
+            if (!showing) {
+                loadReported();
+                loadCountryDropdown();
+            }
+        }
+
+        function getSelectedCategories() {
+            const checked = document.querySelectorAll('input[name="category"]:checked');
+            return Array.from(checked).map(c => c.value);
+        }
+
+        function startGame() {
+            playerName = document.getElementById('playerName').value.trim() || 'Anonymous';
+            const cats = getSelectedCategories();
+            if (!cats.length) {
+                showToast('Please select at least one category!');
+                return;
+            }
+            fetch('/api/start', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({name: playerName, categories: cats})
+            })
+            .then(r => r.json())
+            .then(data => {
+                totalFlags = data.total_flags;
+                document.getElementById('startScreen').classList.add('hidden');
+                document.getElementById('gameScreen').classList.remove('hidden');
+                document.getElementById('endScreen').classList.add('hidden');
+                document.getElementById('score').textContent = '0';
+                document.getElementById('total').textContent = '0';
+                document.getElementById('remaining').textContent = totalFlags;
+                document.getElementById('progressFill').style.width = '0%';
+                loadQuestion();
+            });
+        }
+
+        function loadQuestion() {
+            document.getElementById('feedback').textContent = '';
+            document.getElementById('nextBtn').classList.add('hidden');
+            document.getElementById('reportBtn').disabled = false;
+            document.getElementById('reportBtn').textContent = 'Flag is Wrong';
+            fetch('/api/question')
+                .then(r => r.json())
+                .then(data => {
+                    if (data.done) {
+                        showEndScreen();
+                        return;
+                    }
+                    const flagImg = document.getElementById('flag');
+                    const placeholder = document.getElementById('flagPlaceholder');
+                    if (data.flag_url) {
+                        flagImg.src = data.flag_url;
+                        flagImg.classList.remove('hidden');
+                        placeholder.classList.add('hidden');
+                    } else {
+                        flagImg.classList.add('hidden');
+                        placeholder.classList.remove('hidden');
+                    }
+                    document.getElementById('remaining').textContent = data.remaining;
+                    const opts = document.getElementById('options');
+                    opts.innerHTML = '';
+                    data.options.forEach(name => {
+                        const btn = document.createElement('button');
+                        btn.className = 'opt-btn';
+                        btn.textContent = name;
+                        btn.onclick = () => submitAnswer(name);
+                        opts.appendChild(btn);
+                    });
+                });
+        }
+
+        function submitAnswer(picked) {
+            const btns = document.querySelectorAll('.opt-btn');
+            btns.forEach(b => b.disabled = true);
+            fetch('/api/answer', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({answer: picked})
+            })
+            .then(r => r.json())
+            .then(data => {
+                btns.forEach(b => {
+                    if (b.textContent === data.answer) b.classList.add('correct');
+                    else if (b.textContent === picked && !data.correct) b.classList.add('wrong');
+                });
+                document.getElementById('feedback').textContent =
+                    data.correct ? 'Correct!' : 'Wrong! It was ' + data.answer;
+                document.getElementById('feedback').style.color =
+                    data.correct ? '#2ecc71' : '#e74c3c';
+                document.getElementById('score').textContent = data.score;
+                document.getElementById('total').textContent = data.total;
+                document.getElementById('remaining').textContent = data.remaining;
+
+                const tf = data.total_flags || totalFlags;
+                const progress = ((tf - data.remaining) / tf) * 100;
+                document.getElementById('progressFill').style.width = progress + '%';
+
+                if (data.done) {
+                    setTimeout(() => showEndScreen(data), 1500);
+                } else {
+                    document.getElementById('nextBtn').classList.remove('hidden');
+                }
+            });
+        }
+
+        function reportFlag() {
+            fetch('/api/report', { method: 'POST', headers: {'Content-Type': 'application/json'} })
+            .then(r => r.json())
+            .then(data => {
+                if (data.ok) {
+                    showToast(data.msg);
+                    document.getElementById('reportBtn').disabled = true;
+                    document.getElementById('reportBtn').textContent = 'Reported';
+                }
+            });
+        }
+
+        function endEarly() {
+            if (!confirm('End the quiz and see your score?')) return;
+            fetch('/api/end', { method: 'POST', headers: {'Content-Type': 'application/json'} })
+            .then(r => r.json())
+            .then(data => showEndScreen(data));
+        }
+
+        function showEndScreen(data) {
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('endScreen').classList.remove('hidden');
+            const score = data ? data.score : parseInt(document.getElementById('score').textContent);
+            const total = data ? data.total : parseInt(document.getElementById('total').textContent);
+            const pct = data ? data.pct : (total > 0 ? Math.round(score / total * 100 * 10) / 10 : 0);
+
+            document.getElementById('playerResult').textContent = playerName + "'s Result";
+            document.getElementById('finalPct').textContent = pct + '%';
+            document.getElementById('finalDetail').textContent = score + ' / ' + total + ' correct';
+
+            let grade, gradeColor;
+            if (pct === 100)      { grade = 'PERFECT! You are a flag master!'; gradeColor = '#f1c40f'; }
+            else if (pct >= 90)   { grade = 'Outstanding!'; gradeColor = '#2ecc71'; }
+            else if (pct >= 75)   { grade = 'Great job!'; gradeColor = '#2ecc71'; }
+            else if (pct >= 60)   { grade = 'Good effort!'; gradeColor = '#3498db'; }
+            else if (pct >= 40)   { grade = 'Keep practicing!'; gradeColor = '#e67e22'; }
+            else                  { grade = 'Better luck next time!'; gradeColor = '#e74c3c'; }
+
+            const gradeEl = document.getElementById('finalGrade');
+            gradeEl.textContent = grade;
+            gradeEl.style.color = gradeColor;
+            loadLeaderboard('endLeaderboard');
+        }
+
+        function loadLeaderboard(containerId) {
+            fetch('/api/leaderboard')
+                .then(r => r.json())
+                .then(board => {
+                    const container = document.getElementById(containerId);
+                    if (!board.length) {
+                        container.innerHTML = '<div class="leaderboard"><h2>Leaderboard</h2><p style="text-align:center;color:#555;">No scores yet — be the first!</p></div>';
+                        return;
+                    }
+                    let rows = board.map((entry, i) => {
+                        const isMe = (entry.name === playerName && containerId === 'endLeaderboard' && i === board.findIndex(e => e.name === playerName));
+                        return `<tr class="${isMe ? 'highlight' : ''}">
+                            <td class="lb-rank">${i + 1}</td>
+                            <td class="lb-name">${escHtml(entry.name)}</td>
+                            <td class="lb-score">${entry.score}/${entry.total}</td>
+                            <td class="lb-pct">${entry.pct}%</td>
+                        </tr>`;
+                    }).join('');
+                    container.innerHTML = `
+                        <div class="leaderboard">
+                            <h2>Leaderboard</h2>
+                            <table class="lb-table">
+                                <thead><tr><th>#</th><th>Name</th><th>Score</th><th>%</th></tr></thead>
+                                <tbody>${rows}</tbody>
+                            </table>
+                        </div>`;
+                });
+        }
+
+        function loadReported() {
+            fetch('/api/reported')
+                .then(r => r.json())
+                .then(list => {
+                    const container = document.getElementById('reportedList');
+                    if (!list.length) {
+                        container.innerHTML = '<div class="no-reports">No flags reported yet. Use "Flag is Wrong" during the quiz.</div>';
+                        return;
+                    }
+                    container.innerHTML = list.map(r => `
+                        <div class="reported-item">
+                            <span class="reported-name">${escHtml(r.name)}</span>
+                            <span class="reported-status ${r.has_custom ? 'status-fixed' : 'status-pending'}">
+                                ${r.has_custom ? 'Fixed' : 'Needs Upload'}
+                            </span>
+                            <button class="btn-sm btn-sm-danger" onclick="removeReported('${r.code}')">Remove</button>
+                        </div>
+                    `).join('');
+                });
+        }
+
+        function removeReported(code) {
+            fetch('/api/reported/delete', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({code: code})
+            }).then(r => r.json()).then(() => loadReported());
+        }
+
+        function loadCountryDropdown() {
+            fetch('/api/countries')
+                .then(r => r.json())
+                .then(entries => {
+                    const sel = document.getElementById('uploadCountry');
+                    sel.innerHTML = '<option value="">Select country / state...</option>';
+                    entries.forEach(c => {
+                        const opt = document.createElement('option');
+                        opt.value = c.code;
+                        opt.textContent = c.name;
+                        sel.appendChild(opt);
+                    });
+                });
+        }
+
+        function updateFileLabel() {
+            const input = document.getElementById('flagFile');
+            const label = document.getElementById('fileLabel');
+            label.textContent = input.files.length ? input.files[0].name : 'Choose Image';
+        }
+
+        function uploadFlag() {
+            const code = document.getElementById('uploadCountry').value;
+            const fileInput = document.getElementById('flagFile');
+            const msgEl = document.getElementById('uploadMsg');
+            if (!code) { msgEl.textContent = 'Please select a country or state.'; msgEl.style.color = '#e74c3c'; return; }
+            if (!fileInput.files.length) { msgEl.textContent = 'Please choose an image file.'; msgEl.style.color = '#e74c3c'; return; }
+            const formData = new FormData();
+            formData.append('code', code);
+            formData.append('flag', fileInput.files[0]);
+            fetch('/api/upload', { method: 'POST', body: formData })
+                .then(r => r.json())
+                .then(data => {
+                    msgEl.textContent = data.msg;
+                    msgEl.style.color = data.ok ? '#2ecc71' : '#e74c3c';
+                    if (data.ok) {
+                        fileInput.value = '';
+                        document.getElementById('fileLabel').textContent = 'Choose Image';
+                        loadReported();
+                    }
+                });
+        }
+
+        function escHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+        showStart();
+    </script>
+</body>
+</html>
